@@ -1,0 +1,27 @@
+{
+  "name": "stacklight",
+  "version": "1.1.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Coloured status marks in front of each Claude desktop chat's sidebar title. A Claude Code plugin; this package.json only carries the dev tools.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p hooks/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && npm run typecheck:core",
+    "typecheck:core": "tsc --noEmit -p tests/tsconfig.json",
+    "lint": "node scripts/lint.ts",
+    "test": "npm run test:states && claude plugin test .",
+    "test:states": "node --test tests/states.spec.ts",
+    "label-eval": "node scripts/label-eval.ts",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "validate": "claude plugin validate ."
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "oxlint": "1.96.0",
+    "tsrs": "7.1.0-beta.tsrs7",
+    "typescript": "7.0.2"
+  }
+}

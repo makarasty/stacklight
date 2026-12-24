@@ -1,0 +1,52 @@
+{
+  "name": "stacklight",
+  "style": "sidebar",
+  "cards": [
+    "hero",
+    "social"
+  ],
+  "hero": {
+    "group": "my-app",
+    "rows": [
+      {
+        "name": "Fix login redirect",
+        "state": "work",
+        "note": "is working",
+        "mark": true
+      },
+      {
+        "name": "Pick a chart library",
+        "state": "answer",
+        "note": "asks you something",
+        "mark": true
+      },
+      {
+        "name": "Rotate the API key",
+        "state": "step",
+        "note": "needs you to act",
+        "mark": true
+      },
+      {
+        "name": "Refactor billing",
+        "state": "stopped",
+        "note": "stopped halfway",
+        "mark": true
+      },
+      {
+        "name": "Update Postgres",
+        "state": "error",
+        "note": "hit an error",
+        "mark": true
+      },
+      {
+        "name": "Draft release notes",
+        "state": "done",
+        "note": "is done",
+        "mark": false
+      }
+    ]
+  },
+  "social": {
+    "line": "See which Claude chat needs you"
+  }
+}

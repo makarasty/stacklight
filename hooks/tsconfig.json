@@ -1,0 +1,2 @@
+// Found by the typed lint, which takes the nearest tsconfig.json of each file. The hooks run inside the Claude Code engine, so they see its types.
+{ "extends": "../tsconfig.json", "include": ["*.ts"], "exclude": [] }

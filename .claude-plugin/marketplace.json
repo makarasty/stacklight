@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "stacklight",
+  "description": "Coloured status marks in front of Claude desktop chat titles.",
+  "owner": {
+    "name": "makarasty",
+    "url": "https://github.com/makarasty"
+  },
+  "plugins": [
+    {
+      "name": "stacklight",
+      "description": "A coloured mark in front of each chat's sidebar title in the Claude desktop app: works, waits for your answer, waits for a step only you can do, stopped with work left, or broke off with an error. No mark means nothing is waiting.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

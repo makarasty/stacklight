@@ -1,0 +1,60 @@
+// Type-aware lint (oxlint + tsrs-lint). Run it with `npm run lint`. The categories and the typed rules are the
+// strictest set for hook code, applied to every file here, and there is no warning
+// baseline: a rule is an error or off, and an off rule says why.
+{
+  "plugins": ["typescript", "oxc", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error"
+  },
+  "rules": {
+    // Off: `readonly` on every object parameter, and the two max-lines caps, do not fit the
+    // long sequential functions of a hook.
+    "typescript/prefer-readonly-parameter-types": "off",
+    "eslint/max-lines": "off",
+    "eslint/max-lines-per-function": "off",
+    // The same finding as typescript/require-await, reported twice.
+    "eslint/require-await": "off",
+    // Style counters: trailing why-comments, `let a, b` lists and nesting depth are the house style.
+    "eslint/no-inline-comments": "off",
+    "eslint/sort-vars": "off",
+    "eslint/max-depth": "off",
+    "eslint/no-useless-concat": "off",
+    "import/max-dependencies": ["error", { "max": 30 }],
+    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
+    "eslint/require-unicode-regexp": "error",
+    "eslint/no-negated-condition": "error",
+    "eslint/no-underscore-dangle": "error",
+    "eslint/no-shadow": "error",
+    "eslint/no-promise-executor-return": "error",
+    "eslint/no-loop-func": "error",
+    "eslint/no-control-regex": "error",
+    "eslint/no-unmodified-loop-condition": "error",
+    "eslint/no-unused-vars": "error",
+    "eslint/no-misleading-character-class": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    // node:test keeps its own promises.
+    "typescript/no-floating-promises": ["error", { "allowForKnownSafeCalls": [{ "from": "package", "name": "test", "package": "node:test" }] }],
+    "typescript/strict-boolean-expressions": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unnecessary-type-conversion": "error",
+    "typescript/no-base-to-string": "error",
+    "typescript/require-await": "error",
+    "typescript/strict-void-return": "error",
+    "typescript/no-misused-spread": "error",
+    "typescript/return-await": "error",
+    "typescript/no-unnecessary-type-parameters": "error",
+    "typescript/restrict-template-expressions": "error"
+  },
+  "ignorePatterns": ["node_modules", ".claude-plugin/types", "**/*.js", "**/*.mjs"]
+}
