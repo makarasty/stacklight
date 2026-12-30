@@ -59,7 +59,7 @@ claude plugin install stacklight@stacklight
 | none | Nothing waits on you | The task is finished or the message was only an answer. An interrupted turn also clears the mark, unless a page or a card still waits or it was cut off right after a question. |
 
 **Take a mark off yourself:** right-click the chat in the sidebar and choose "Mark as read" or "Mark as completed", without opening it. The
-mark goes a few seconds later. If the chat is read already, choose "Mark as unread" first, wait a second or two, then "Mark as read". Just
+mark goes two or three seconds later. If the chat is read already, choose "Mark as unread" first, wait a second or two, then "Mark as read". Just
 opening the chat leaves the mark, so a question you have not answered does not get lost.
 
 The mark is written into the chat's real title, so it shows in the sidebar. If the app's

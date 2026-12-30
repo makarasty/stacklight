@@ -1,7 +1,7 @@
 {
   "name": "stacklight",
   "description": "A coloured mark in front of each Claude desktop chat's sidebar title: yellow works, blue waits for your answer, purple waits for a step only you can do, orange stopped with work left, red broke off with an error. No mark means nothing is waiting.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "author": {
     "name": "makarasty",
     "url": "https://github.com/makarasty"

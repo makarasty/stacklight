@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 (2026-12-30)
+
+- **A mark taken off by hand goes in about two to three seconds,** not four to five.
+- **Opening the chat right after "Mark as read", to see the mark go,** no longer keeps the mark. Of the owner's first three clicks two were lost that way.
+
 ## 1.2.1 (2026-12-30)
 
 - **"Mark as unread", then "Mark as read" works at once** in the chat on screen. After a reload or a start it was ignored for the first ten seconds.

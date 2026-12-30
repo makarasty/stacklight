@@ -1747,6 +1747,38 @@ test('L15 a chat marked unread and then read loses its mark and what it waited f
   expect(JSON.parse(a.files.get(OPEN) ?? '{}')).toMatchObject({ question: null })
 })
 
+test('L15 a chat opened after he marked it read, to see the mark go, loses it too', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  let shown = 'local_other'
+  const a = app(on, { title: '🔵 Docs', env: APP, saved: { [OPEN]: BLUE, [recordOf('local_me')]: openedAt(1) }, shown: () => shown })
+  await $.session.start(START)
+  await settle()
+  await seconds(a, 2)
+  a.state('unread')
+  await seconds(a, 2)
+  a.state('idle')
+  await seconds(a, 1)
+  shown = 'local_me'
+  a.files.set(recordOf('local_me'), openedAt(1_006_000))
+  await seconds(a, 3)
+  expect(a.title()).toBe('Docs')
+})
+
+test('L16 a chat marked unread to come back to keeps its mark when he opens it, before the record tells', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  let shown = 'local_other'
+  const a = app(on, { title: '🔵 Docs', env: APP, saved: { [OPEN]: BLUE, [recordOf('local_me')]: openedAt(1) }, shown: () => shown })
+  await $.session.start(START)
+  await settle()
+  await seconds(a, 2)
+  a.state('unread')
+  await seconds(a, 60)
+  shown = 'local_me'
+  a.state('idle')
+  await seconds(a, 5)
+  expect(a.title()).toBe('🔵 Docs')
+})
+
 test('L16 the dot of a turn that has just ended is not his, though the row was idle for a moment', async ($, on) => {
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   const a = app(on, { title: '🔵 Docs', env: APP, saved: { [OPEN]: BLUE, [recordOf('local_me')]: openedAt(1) }, shown: () => 'local_me', active: () => 1_000_000 })
@@ -1774,8 +1806,8 @@ test('L16 the dot that goes because he opened the chat, or came back to it, leav
   shown = 'local_other'
   a.state('unread')
   await seconds(a, 2)
-  a.files.set(recordOf('local_me'), openedAt(9_000_000))
-  a.state('idle') // opened
+  a.files.set(recordOf('local_me'), openedAt(1_016_000))
+  a.state('idle') // opened, and left again before the look
   await seconds(a, 5)
   expect(a.title()).toBe('🔵 Docs')
   a.files.delete(recordOf('local_me'))
@@ -1795,7 +1827,7 @@ test('L15 the marks of chats without a process are taken off by one that has one
   await $.session.start(START)
   await settle()
   await seconds(a, 3)
-  a.files.set(recordOf('local_opened'), openedAt(9_000_000))
+  a.files.set(recordOf('local_opened'), openedAt(1_003_000))
   for (const o of others) o.state = 'idle'
   await seconds(a, 5)
   expect(a.renamed()).toEqual({ local_unread: 'Unread', local_asks: 'Asks' })
