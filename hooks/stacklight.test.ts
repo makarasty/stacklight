@@ -28,7 +28,7 @@ const later = async (a: { clock: { advance: (ms: number) => unknown } }, halves:
 
 // The desktop app beneath the hooks: one title, renamed as set_session_title asks; get_session answers like the app.
 // agents: what $.agent.list() answers (a function, so a test can change it between turns), or 'deny' when the list fails.
-function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; out?: (tool: string) => string | undefined; first?: string; rows?: SessionMessage[]; parent?: string; pinned?: boolean; decline?: boolean; env?: Record<string, string>; agents?: () => AgentInfo[] | 'deny'; title?: string; failGets?: number; /* below zero: that many never answer */ failSets?: number; block?: boolean; hold?: RegExp; drop?: boolean; saved?: Record<string, string>; others?: Record<string, unknown>[]; /* a longer list is cut to a note */ fits?: number; onMessages?: () => void; reloaded?: boolean; files?: Map<string, string>; /* the chat on screen */ shown?: () => string } = {}) {
+function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; out?: (tool: string) => string | undefined; first?: string; rows?: SessionMessage[]; parent?: string; pinned?: boolean; decline?: boolean; env?: Record<string, string>; agents?: () => AgentInfo[] | 'deny'; title?: string; failGets?: number; /* below zero: that many never answer */ failSets?: number; block?: boolean; hold?: RegExp; drop?: boolean; saved?: Record<string, string>; others?: Record<string, unknown>[]; /* a longer list is cut to a note */ fits?: number; onMessages?: () => void; reloaded?: boolean; files?: Map<string, string>; /* the chat on screen */ shown?: () => string; /* its last activity */ active?: () => number } = {}) {
   let title = o.title ?? 'Chats: status icon'
   let failGets = o.failGets ?? 0
   let failSets = o.failSets ?? 0
@@ -63,7 +63,7 @@ function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; 
     // The fields get_session answered with on 2026-12-02 for a relaunched chat: parentSessionId, detached, pinned.
     if (c['tool'] === 'mcp__ccd_session_mgmt__get_session' && failGets < 0) { failGets++; await new Promise<never>(() => { /* never answers */ }) }
     if (c['tool'] === 'mcp__ccd_session_mgmt__get_session' && failGets > 0) { failGets--; return { deny: 'the app is busy' } }
-    if (c['tool'] === 'mcp__ccd_session_mgmt__get_session') return { result: JSON.stringify({ sessionId: 'local_me', title, state, isRunning: running, pinned: o.pinned === true, ...(o.parent === undefined ? {} : { parentSessionId: o.parent, detached: true }) }) }
+    if (c['tool'] === 'mcp__ccd_session_mgmt__get_session') return { result: JSON.stringify({ sessionId: 'local_me', title, state, lastActivityAt: new Date(o.active?.() ?? 0).toISOString(), isRunning: running, pinned: o.pinned === true, ...(o.parent === undefined ? {} : { parentSessionId: o.parent, detached: true }) }) }
     if (c['tool'] === 'mcp__ccd_session_mgmt__set_session_title') {
       sets++
       if (failSets > 0) { failSets--; return { result: 'The app is temporarily unavailable, try again.', isError: true } }
@@ -1737,7 +1737,7 @@ test('L15 a chat marked unread and then read loses its mark and what it waited f
   const a = app(on, { title: '🔵 Docs', env: APP, saved: { [OPEN]: BLUE, [recordOf('local_me')]: openedAt(1) }, shown: () => 'local_me' })
   await $.session.start(START)
   await settle()
-  await seconds(a, 12)
+  await seconds(a, 2) // he need not wait after a reload
   a.state('unread')
   await seconds(a, 2)
   expect(a.title()).toBe('🔵 Docs')
@@ -1745,6 +1745,19 @@ test('L15 a chat marked unread and then read loses its mark and what it waited f
   await seconds(a, 5)
   expect(a.title()).toBe('Docs')
   expect(JSON.parse(a.files.get(OPEN) ?? '{}')).toMatchObject({ question: null })
+})
+
+test('L16 the dot of a turn that has just ended is not his, though the row was idle for a moment', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  const a = app(on, { title: '🔵 Docs', env: APP, saved: { [OPEN]: BLUE, [recordOf('local_me')]: openedAt(1) }, shown: () => 'local_me', active: () => 1_000_000 })
+  await $.session.start(START)
+  await settle()
+  await seconds(a, 1)
+  a.state('unread')
+  await seconds(a, 5)
+  a.state('idle') // back in the window that shows it
+  await seconds(a, 5)
+  expect(a.title()).toBe('🔵 Docs')
 })
 
 test('L16 the dot that goes because he opened the chat, or came back to it, leaves the mark', async ($, on) => {

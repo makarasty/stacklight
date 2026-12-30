@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (2026-12-30)
+
+- **"Mark as unread", then "Mark as read" works at once** in the chat on screen. After a reload or a start it was ignored for the first ten seconds.
+  The log now tells why a mark stayed when its dot went.
+
 ## 1.2.0 (2026-12-30)
 
 - **Take a mark off by hand.** Right-click the chat in the sidebar and choose "Mark as read" or "Mark as completed": the mark goes a few seconds
