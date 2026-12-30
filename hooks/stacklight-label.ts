@@ -21,6 +21,7 @@ DONE     Nothing is needed from him now: the task is finished, or this is only a
          - a relay that passed the word on, or a summary of other chats: a question, a pause or a click that waits in another chat
            is that chat's own, however it is worded ("three chats wait for your «go on»");
          - a text, prompt or command he asked for, delivered for his own use;
+         - an offer to archive or close this chat, whose work is finished;
          - a chat paused because he asked (for the night, to switch the computer off, a mode where it only collects notes until his
            codeword): "write «go on» when you are back" calls him to nothing.
 ANSWER   Work of this chat is held until he answers, chooses or approves something here, asked now with or without a question

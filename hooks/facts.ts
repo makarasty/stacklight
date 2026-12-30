@@ -50,7 +50,12 @@ export function workOf(tasks: unknown, crons: unknown, waiters: ReadonlySet<stri
 }
 
 /** The last line ends on a question mark, in any script, closing marks and emphasis aside. */
-export const endsOnQuestion = (answer: string): boolean => /[?？؟][\s*_)»"'”’`]*$/u.test(answer.trim().split('\n').findLast((l) => l.trim() !== '') ?? '')
+export const endsOnQuestion = (answer: string): boolean => {
+  const line = answer.trim().split('\n').findLast((l) => l.trim() !== '') ?? ''
+  return /[?？؟][\s*_)»"'”’`]*$/u.test(line) && !ARCHIVES.test(line)
+}
+// «Архивировать этот чат?» under finished work (three chats, 2026-12-28..30): whether anything else is asked, the reading tells.
+const ARCHIVES = /(?:архив|archiv)\p{L}*\s+(?:\p{L}+\s+)?(?:чат|сес|chat|session|conversation)/iu
 
 // A page made for the person: a node script of the author's report skill that wrote a page to the Desktop. Read from what the script
 // printed («wrote <path>»), not from the command: a command that only carries the words built nothing (2026-12-14). A build into a
@@ -66,8 +71,13 @@ export function madePage(tool: string, input: Record<string, unknown>, out: stri
 // A page's own script copies the answers to the clipboard as "<chat name>\n<n>. <question>: <answer>", with or without a header phrase.
 export const PAGE_ANSWERS: RegExp = /мои ответы со страницы|my answers from the page|^\s*\d+\.\s[^\n]*:\s*\S/mu
 
-/** The question a closing box puts to the person, '' when it asks nothing. */
+/**
+ * The question a closing box puts to the person, '' when it asks nothing. The app has a finished chat offer its own archiving, with the
+ * archive button first: tidying the sidebar holds no work, and the chat stayed 🔵 over it (2026-12-30).
+ */
 export function wrapUpQuestion(input: Record<string, unknown>): string {
+  const actions = input['actions']
+  if (Array.isArray(actions) && field(actions[0], 'action') === 'archive') return ''
   const ask = asText(input['ask'] ?? '').trim()
   return ask !== '' || input['blocked'] !== true ? ask : asText(input['recap'] ?? '').trim() || 'blocked'
 }

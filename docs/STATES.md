@@ -75,6 +75,7 @@ writes its file.
 | Q13 | Same, but the reading fails | 🔵 | he has not answered, so the fact stands |
 | Q14 | He writes | 🟡, then by the turn's end | a prompt of his; the old question and stop are gone |
 | Q15 | A question is open while agents run | 🔵 | priority 4 over 7 |
+| Q16 | The closing box offers to archive the finished chat | by the turn's end | `wrap_up` whose first button is `archive` |
 | P1 | The final names a step he must do now | 🟣 | read as ACTION |
 | P2 | A step is open and another turn ends | 🟣 or by its end | read again with the step: OPEN or SETTLED |
 | P11 | A step is open and he writes about something else | 🟣 or by the turn's end | read again with the step and his words; a reading that fails drops it |

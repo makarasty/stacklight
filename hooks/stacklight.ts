@@ -317,6 +317,7 @@ async function putOthersRight($: Dollar, id: string, self: Awaited<ReturnType<ty
   const others = await otherChats($)
   const at = await $.clock.now()
   const title = bareTitle(self?.title ?? '')
+  void trace($, { at: 'others', seen: others.length })
   dropStarted($, id, others)
   for (const o of others) {
     const shown = markIn(o.title)
@@ -330,7 +331,7 @@ async function putOthersRight($: Dollar, id: string, self: Awaited<ReturnType<ty
     const mark = o.live === false ? markOfDead(now, at) : markOf(now)
     // It may have been opened since the list was made.
     const again = mark === shown ? undefined : await readChat($, o.id)
-    if (again !== undefined && !again.runs && again.title === o.title) await rename($, titled(o.title, mark), o.id)
+    if (again !== undefined && !again.runs && again.title === o.title) void trace($, { at: 'other', id: o.id, shown, mark, ...(await rename($, titled(o.title, mark), o.id)) })
   }
 }
 
@@ -349,7 +350,7 @@ async function endTurn($: Dollar, e: { answer: string; reason: string; isAborted
   const question = how !== 'error' && endsOnQuestion(final) ? final : ''
   const asked = question !== '' || state.question?.turn === state.turn
   const worth = !asked && (final.length >= READ_MIN || work !== 'none' || t.sent || mustRead(state))
-  apply($, { type: 'turn-end', how, question, work, read: worth && how === 'answer' && (known || (await readChat($)) !== undefined) && (await enabled($)), at })
+  apply($, { type: 'turn-end', how, question, work, read: worth && how === 'answer' && (known || (await readChat($)) !== undefined), at })
   paint($)
   looked = state.turn
   const turn = state.turn
@@ -358,7 +359,9 @@ async function endTurn($: Dollar, e: { answer: string; reason: string; isAborted
     // A click on a card right after the turn began no event here.
     void (async () => { if (state.cards.length > 0) dropStarted($, await chatId($), await otherChats($)) })().catch(() => undefined).then(() => enqueue(() => { paint($) }))
   })
-  if (state.rest === 'reading') void read($, t.began, final)
+  // With the title refused there is nothing to show. The reading stays due, so the next process does not start from a page long dealt
+  // with (2026-12-30: four finished chats of a refused Code Mode still held theirs).
+  if (state.rest === 'reading' && !off) void read($, t.began, final)
 }
 
 const inSubagent = (e: unknown): boolean => { const a = field(e, 'agentId'); return typeof a === 'string' && a !== '' }

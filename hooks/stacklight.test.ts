@@ -28,7 +28,7 @@ const later = async (a: { clock: { advance: (ms: number) => unknown } }, halves:
 
 // The desktop app beneath the hooks: one title, renamed as set_session_title asks; get_session answers like the app.
 // agents: what $.agent.list() answers (a function, so a test can change it between turns), or 'deny' when the list fails.
-function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; out?: (tool: string) => string | undefined; first?: string; rows?: SessionMessage[]; parent?: string; pinned?: boolean; decline?: boolean; env?: Record<string, string>; agents?: () => AgentInfo[] | 'deny'; title?: string; failGets?: number; /* below zero: that many never answer */ failSets?: number; block?: boolean; hold?: RegExp; drop?: boolean; saved?: Record<string, string>; others?: Record<string, unknown>[]; onMessages?: () => void; reloaded?: boolean; files?: Map<string, string> } = {}) {
+function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; out?: (tool: string) => string | undefined; first?: string; rows?: SessionMessage[]; parent?: string; pinned?: boolean; decline?: boolean; env?: Record<string, string>; agents?: () => AgentInfo[] | 'deny'; title?: string; failGets?: number; /* below zero: that many never answer */ failSets?: number; block?: boolean; hold?: RegExp; drop?: boolean; saved?: Record<string, string>; others?: Record<string, unknown>[]; /* a longer list is cut to a note */ fits?: number; onMessages?: () => void; reloaded?: boolean; files?: Map<string, string> } = {}) {
   let title = o.title ?? 'Chats: status icon'
   let failGets = o.failGets ?? 0
   let failSets = o.failSets ?? 0
@@ -54,7 +54,7 @@ function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; 
   on('tool.call', async (_$, e) => {
     const c = fieldsOf(e)
     const id = asText(c['session_id'])
-    if (o.others !== undefined && c['tool'] === 'mcp__ccd_session_mgmt__list_sessions') return { result: JSON.stringify(o.others) }
+    if (o.others !== undefined && c['tool'] === 'mcp__ccd_session_mgmt__list_sessions') return { result: Number(c['limit']) > (o.fits ?? 1000) ? 'Error: the result exceeds the maximum. Output saved to C:\\x\\list.txt' : JSON.stringify(o.others) }
     if (id !== '' && id !== 'self') {
       if (c['tool'] === 'mcp__ccd_session_mgmt__get_session') return { result: JSON.stringify({ ...o.others?.find((x) => x['sessionId'] === id), live: undefined }) }
       if (c['tool'] === 'mcp__ccd_session_mgmt__set_session_title') { renamed[id] = asText(c['title']); return { result: `Renamed session ${id} to "${asText(c['title'])}"` } }
@@ -821,6 +821,35 @@ test('a wrap_up that says it is blocked on him is blue even without a question',
   expect(a.title()).toBe('🔵 Chats: status icon')
 })
 
+// 2026-12-30: a finished chat asked «Архивировать этот чат?» with the app's own button and called him with 🔵.
+test('Q16 an offer to archive the finished chat is no question', async ($, on) => {
+  const a = app(on, { label: () => 'DONE' })
+  await $.turn.start({ text: 'сделай', turnId: 't1' })
+  await $.tool.call({ tool: 'mcp__ccd_turn__wrap_up', recap: 'Все четыре пункта закрыты.', ask: 'Архивировать этот чат?', actions: [{ action: 'archive' }] })
+  await $.turn.complete(turnInput(LEFT))
+  await settle()
+  expect(a.title()).toBe('Chats: status icon')
+})
+
+test('Q16 the same offer as the last line of the message is left to the reading', async ($, on) => {
+  const a = app(on, { label: () => 'nothing | DONE' })
+  await turn($, 't1', 'сделай', `${LEFT}\n\nАрхивировать этот чат?`)
+  expect(a.title()).toBe('Chats: status icon')
+  expect(endsOnQuestion('Готово.\n\nArchive this chat?')).toBe(false)
+  expect(endsOnQuestion('Разархивировать файлы в папку проекта?')).toBe(true)
+})
+
+test('N4 a chat whose title is refused leaves its last message to the next process', async ($, on) => {
+  let asked = 0
+  const a = app(on, { env: CFG, decline: true, label: () => { asked++; return 'nothing | DONE' } })
+  await $.turn.start({ text: 'сделай', turnId: 't1' })
+  await settle() // the 🟡 is refused
+  await $.turn.complete(turnInput(LEFT))
+  await settle()
+  expect(asked).toBe(0)
+  expect(JSON.parse(a.files.get(OPEN) ?? '{}')).toMatchObject({ rest: 'reading', due: true })
+})
+
 test('a label that comes back after he wrote again does not overwrite the working mark', async ($, on) => {
   let release = (): void => undefined
   const a = app(on, { label: () => new Promise<string>((done) => { release = () => { done('STUCK') } }) })
@@ -1502,6 +1531,16 @@ test('L3 the first chat opened after a crash corrects the others, and only those
   await $.session.start(START)
   await settle()
   expect(a.renamed()).toEqual({ local_cut: '🟠 Cut off', local_asks: '🔵 Asks' })
+})
+
+// 2026-12-30: with 200 chats the list was always cut, and a 🟡 of a dead chat stood for six days.
+test('L3 a list too long for the engine is asked for again, shorter', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  const saved = { [fileOf('local_cut')]: JSON.stringify({ ...FRESH, turn: 1, run: 'yes' }) }
+  const a = app(on, { env: CFG, saved, others: [other('local_cut', '🟡 Cut off')], fits: 50 })
+  await $.session.start(START)
+  await settle()
+  expect(a.renamed()).toEqual({ local_cut: '🟠 Cut off' })
 })
 
 test('P7 a chat started from a card takes the purple off the chat that proposed it', async ($, on) => {

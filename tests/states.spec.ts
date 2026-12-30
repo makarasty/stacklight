@@ -66,6 +66,7 @@ test('Q7 two dialogs, one closes: still blue; none outlives its turn but a permi
 })
 test('Q8 a final that ends on a question is blue without a reading', () => { shows(run(mine, end({ question: 'Push?', read: false })), ANSWER) })
 test('Q9 a question in the closing box is blue', () => { shows(run(mine, { type: 'asked', text: 'Push?' }, end({ read: false })), ANSWER) })
+test('Q16 an offer to archive a finished chat is no event of its own: the turn ends by its reading', () => { shows(turn(START, mine, 'DONE'), '') })
 test('Q10 a question without a question mark is blue', () => { shows(turn(START, mine, 'ANSWER'), ANSWER) })
 test('Q11 an open question outlives a turn he did not begin, with its own words', () => {
   for (const label of ['DONE', 'RUNNING', 'WAITING', 'ANSWER'] as const) {

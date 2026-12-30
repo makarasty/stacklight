@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2 (2026-12-30)
+
+- **An offer to archive a finished chat is no question.** The app has a finished chat ask "Archive this chat?", and three of them called you
+  with 🔵. The offer no longer counts, in the closing box or as the last line of the message.
+- **Stale marks of closed chats are corrected again.** The first chat you open puts right the marks of chats that died, but with about 200 chats
+  the engine cut their list and nothing was corrected: a 🟡 stood for six days. A shorter list is asked for now, and the log tells what was seen.
+- **A chat whose title may not be changed** no longer keeps a page as waiting long after the work is done: its last message is read when it
+  opens next.
+
 ## 1.1.1 (2026-12-23)
 
 - **A step for you is 🟣 at once,** also while the chat's own tests or agents still run; 1.1.0 showed 🟡 until they ended. In the recorded chats a

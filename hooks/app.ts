@@ -51,11 +51,18 @@ export async function readChat($: Pick<Dollar, 'tool' | 'clock'>, id = 'self'): 
   const row = appRow(parsed(textOf(r)))
   return row.id === '' && row.title === '' ? undefined : row
 }
-/** The other chats, newest first. Without a limit the app answers with 20 of them. */
+/**
+ * The other chats, newest first; without a limit the app answers with 20 of them. The engine cuts a long answer to a note with a file's
+ * path: 200 chats are 145 KB, so until 2026-12-30 this list was always empty on a full sidebar. A shorter list is asked for then.
+ */
 export async function otherChats($: Pick<Dollar, 'tool' | 'clock'>): Promise<AppRow[]> {
-  const r = await inTime($, $.tool.call({ tool: 'mcp__ccd_session_mgmt__list_sessions', limit: 200 }))
-  const rows = r === undefined || !passed(r) ? undefined : parsed(textOf(r))
-  return Array.isArray(rows) ? rows.map(appRow) : []
+  for (const limit of [100, 50, 25]) {
+    const r = await inTime($, $.tool.call({ tool: 'mcp__ccd_session_mgmt__list_sessions', limit }))
+    if (r === undefined || !passed(r)) return []
+    const rows = parsed(textOf(r))
+    if (Array.isArray(rows)) return rows.map(appRow)
+  }
+  return []
 }
 
 const DECLINED = /declin|refus|reject|denied|not allowed|not permitted|by hand|approval/iu
