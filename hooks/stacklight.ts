@@ -1,6 +1,7 @@
 import type { Register, SessionMessage } from 'claude-code'
-import { bareTitle, chatId, copy, type Dollar, loadState, otherChats, readChat, rename, saveState, switchedOff, titled, trace } from './app.ts'
+import { bareTitle, chatId, copy, type Dollar, leads, loadState, otherChats, readChat, rename, saveState, switchedOff, titled, trace } from './app.ts'
 import { byPerson, closedCard, endsOnQuestion, isNotice, isWaiter, launchedAgent, madePage, PAGE_ANSWERS, proposedCard, startedCards, startedId, talk, workOf, wrapUpQuestion } from './facts.ts'
+import { lookAtDot } from './marked-read.ts'
 import { asText, field, fieldsOf, has } from './narrow.ts'
 import { labelIn, STATUS_MARKS, STATUS_MODEL, STATUS_SYSTEM, STATUS_TOKENS, statusPrompt, stillOpen } from './stacklight-label.ts'
 import { aboutOf, ACTION, ANSWER, ERROR, type Event, type Mark, markOf, markOfDead, mustRead, next as after, PROMPT, START, type State, STUCK, type Work, WORK } from './state.ts'
@@ -27,6 +28,9 @@ const READ_MIN = 60
 /** First pause before the app is asked whether a permission prompt still waits, or an announced turn still runs; each next is half as long again. */
 export const ASK_APP_MS = 4000
 const ASK_APP_MAX_MS = 30_000
+/** The pause between looks at the dots of marked chats at rest: «Mark as unread» and then «read» takes a person two or three seconds. */
+export const DOT_MS = 1000
+const DEAD_LIST_MS = 30_000
 // That many looks in a row without an answer from the app end the wait, so that 🔵 cannot stay for good.
 const SILENT_LOOKS = 10
 
@@ -295,6 +299,7 @@ async function load($: Dollar): Promise<void> {
   // The copy before this one may have had a title write under way.
   $.clock.after(LOOK_AGAIN_MS, () => { paint($) })
   if (!before) void putOthersRight($, id, row).catch(() => undefined)
+  watchDots($)
 }
 
 /** Reads the last message out of the transcript when its reading is still due and no turn runs. */
@@ -333,6 +338,41 @@ async function putOthersRight($: Dollar, id: string, self: Awaited<ReturnType<ty
     const again = mark === shown ? undefined : await readChat($, o.id)
     if (again !== undefined && !again.runs && again.title === o.title) void trace($, { at: 'other', id: o.id, shown, mark, ...(await rename($, titled(o.title, mark), o.id)) })
   }
+}
+
+// «Mark as read» in the sidebar takes the mark off (owner, 2026-12-30: until then he had to write into the chat). A chat with a process
+// looks at its own dot; one copy per app window looks at those of the marked chats without one.
+let dead: string[] = []
+let listedAt = -DEAD_LIST_MS
+async function dismissDead($: Dollar, id: string): Promise<void> {
+  const o = (await otherChats($)).find((x) => x.id === id)
+  if (o?.live !== false || o.works || !o.free) return
+  const s = await loadState($, id)
+  // The file first: a title without its state would get the mark back.
+  if (s !== undefined && s !== 'unreadable') await saveState($, id, after(after(s, { type: 'exit', at: await $.clock.now() }), { type: 'dismissed' }))
+  void trace($, { at: 'marked read', id, ...(await rename($, bareTitle(o.title), id)) })
+}
+async function lookAtDots($: Dollar): Promise<void> {
+  const at = await $.clock.now()
+  if (at - listedAt >= DEAD_LIST_MS) {
+    listedAt = at
+    dead = (await leads($)) ? (await otherChats($)).filter((o) => o.live === false && o.free && !o.works && markIn(o.title) !== '').map((o) => o.id) : []
+  }
+  const own = async (): Promise<void> => {
+    if (!known || state.run !== 'no' || markOf(state) === '') return
+    const { acts, turn } = state
+    await lookAtDot($, await chatId($), () => enqueue(() => { if (acts === state.acts && turn === state.turn && state.run === 'no') apply($, { type: 'dismissed' }) }))
+  }
+  await Promise.all([own(), ...dead.map((id) => lookAtDot($, id, () => dismissDead($, id)))])
+}
+function watchDots($: Dollar): void {
+  $.clock.after(DOT_MS, () => {
+    void (async () => {
+      if (off || !(await isNewest($))) return
+      await lookAtDots($).catch(() => undefined)
+      watchDots($)
+    })()
+  })
 }
 
 async function endTurn($: Dollar, e: { answer: string; reason: string; isAborted: boolean }, t: Told): Promise<void> {

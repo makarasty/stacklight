@@ -193,6 +193,11 @@ test('L7 a reading that a reload cut off is still due, also once a turn is annou
   assert.equal(s.rest, 'reading')
   shows(next(reads(next(s, load({ appRuns: true })), 'STUCK'), { type: 'not-running' }), STUCK)
 })
+test('L15 his «Mark as read» leaves no mark, a wait for another chat included, but running work stays yellow', () => {
+  for (const label of ['ANSWER', 'ACTION', 'STUCK', 'WAITING'] as const) shows(next(turn(START, mine, label), { type: 'dismissed' }), '')
+  shows(next(run(mine, end({ how: 'error' })), { type: 'dismissed' }), '')
+  shows(next(turn(START, mine, 'DONE', { work: 'sure' }), { type: 'dismissed' }), WORK)
+})
 test('L10 his /compact or /clear leaves no mark, but running work stays yellow', () => {
   for (const label of ['ANSWER', 'ACTION', 'STUCK'] as const) for (const type of ['compacted', 'cleared'] as const) shows(next(turn(START, mine, label), { type }), '')
   shows(next(turn(START, mine, 'DONE', { work: 'sure' }), { type: 'compacted' }), WORK)
@@ -238,7 +243,7 @@ function anyEvent(s: State, at: number): Event {
     () => (rnd(2) === 0 ? { type: 'page' } : { type: 'page-answered' }),
     () => (rnd(2) === 0 ? card(at) : { type: 'card-gone', ids: ['task_1'] }),
     () => load({ newProcess: rnd(2) === 0, appRuns: rnd(2) === 0, at }),
-    () => pick<Event>([{ type: 'exit', at }, { type: 'compacted' }, { type: 'cleared' }]),
+    () => pick<Event>([{ type: 'exit', at }, { type: 'compacted' }, { type: 'dismissed' }, { type: 'cleared' }]),
   ])()
 }
 /** Fails with the whole sequence. */
@@ -267,6 +272,7 @@ test('no sequence of 60 000 random ones ends in a mark the state does not carry'
       if (e.type === 'read' && was !== s && e.label === 'DONE' && e.turn === s.turn && s.run === 'no' && s.work !== 'sure' && s.dialogs.length === 0 && s.step === null && s.cards.length === 0 && s.stop === null && s.question === null) holds(mark === '', mark, log)
       // A dead process leaves no yellow of its own and no dialog.
       if (e.type === 'exit') holds(s.run === 'no' && s.work === 'none' && s.rest !== 'runs' && s.dialogs.length === 0, mark, log)
+      if (e.type === 'dismissed' && s.run === 'no' && s.work !== 'sure' && s.dialogs.length === 0) holds(mark === '', mark, log)
       if (e.type === 'cleared' && s.run === 'no') holds(mark === '', mark, log)
       // Nothing is lost on the way to the file and back.
       if (i === 11) assert.deepEqual(savedState(JSON.parse(JSON.stringify(s))), s)

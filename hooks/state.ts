@@ -72,6 +72,7 @@ export type Event =
   | { type: 'not-running' } // the turn the app announced never came
   | { type: 'exit'; at: number }
   | { type: 'compacted' } // by the person, in an idle chat
+  | { type: 'dismissed' } // by the person, with the sidebar's «Mark as read» or «Mark as completed»
   | { type: 'cleared' }
 
 /** The permission prompt's dialog: it alone may belong to a background agent and so outlive a turn. */
@@ -202,6 +203,8 @@ export function next(s: State, e: Event): State {
     case 'exit': return died(s, e.at)
     // He dealt with the chat; what it still does by itself goes on.
     case 'compacted': return { ...s, acts: s.acts + 1, question: null, step: null, stop: null, page: false, cards: [], rest: s.rest === 'reading' || s.rest === 'error' ? 'done' : s.rest, due: false }
+    // He took the mark off himself, so what it stood for is over, a wait for another chat too.
+    case 'dismissed': return { ...s, acts: s.acts + 1, question: null, step: null, stop: null, page: false, cards: [], rest: 'done', due: false }
     case 'cleared': return { ...START, turn: s.turn, acts: s.acts + 1, readTurn: s.turn, run: s.run }
     default: return e satisfies never
   }

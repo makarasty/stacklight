@@ -49,6 +49,10 @@ Limits: the texts and the timing are real, but which shells still ran was partly
 - A chat that waits for another chat, a queue or a cloud run that reports back is 🟡; until 1.0.12 it was 🟠 (8 of 14 orange marks checked).
 - Once per start, a chat looks at the others (one call to the app, no model): a 🟡 title whose process is gone is corrected, and a chat started
   from a card takes that card's 🟣 off its parent. A title you chose yourself is left alone, as the app would ask you first.
+- "Mark as read" is noticed by looking: about once a second a marked chat at rest asks the app for its own sidebar dot, and one chat per app
+  window asks for those of the marked chats that have no process (it holds a small file in `lead/` for that; the 50 to 100 newest chats
+  are covered). No model is involved. The dot also goes when you open a chat, so the app's own record of the chat is read for the time it was
+  opened; where that record cannot be found, the mark stays.
 - A chat that says it is waiting on something while its own poll (`until … sleep`, `gh run watch`, a monitor) is running
   stays 🟡 instead of 🟠, because the poll will wake it.
 

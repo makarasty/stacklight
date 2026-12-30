@@ -28,7 +28,7 @@ const later = async (a: { clock: { advance: (ms: number) => unknown } }, halves:
 
 // The desktop app beneath the hooks: one title, renamed as set_session_title asks; get_session answers like the app.
 // agents: what $.agent.list() answers (a function, so a test can change it between turns), or 'deny' when the list fails.
-function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; out?: (tool: string) => string | undefined; first?: string; rows?: SessionMessage[]; parent?: string; pinned?: boolean; decline?: boolean; env?: Record<string, string>; agents?: () => AgentInfo[] | 'deny'; title?: string; failGets?: number; /* below zero: that many never answer */ failSets?: number; block?: boolean; hold?: RegExp; drop?: boolean; saved?: Record<string, string>; others?: Record<string, unknown>[]; /* a longer list is cut to a note */ fits?: number; onMessages?: () => void; reloaded?: boolean; files?: Map<string, string> } = {}) {
+function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; out?: (tool: string) => string | undefined; first?: string; rows?: SessionMessage[]; parent?: string; pinned?: boolean; decline?: boolean; env?: Record<string, string>; agents?: () => AgentInfo[] | 'deny'; title?: string; failGets?: number; /* below zero: that many never answer */ failSets?: number; block?: boolean; hold?: RegExp; drop?: boolean; saved?: Record<string, string>; others?: Record<string, unknown>[]; /* a longer list is cut to a note */ fits?: number; onMessages?: () => void; reloaded?: boolean; files?: Map<string, string>; /* the chat on screen */ shown?: () => string } = {}) {
   let title = o.title ?? 'Chats: status icon'
   let failGets = o.failGets ?? 0
   let failSets = o.failSets ?? 0
@@ -54,8 +54,9 @@ function app(on: On, o: { label?: (prompt: string) => string | Promise<string>; 
   on('tool.call', async (_$, e) => {
     const c = fieldsOf(e)
     const id = asText(c['session_id'])
+    if (c['tool'] === 'mcp__ccd_window__get_window_layout') return { result: JSON.stringify({ main_window: { panes: [{ session_id: o.shown?.() }] }, popout_windows: {}, this_session: { session_id: 'local_me' } }) }
     if (o.others !== undefined && c['tool'] === 'mcp__ccd_session_mgmt__list_sessions') return { result: Number(c['limit']) > (o.fits ?? 1000) ? 'Error: the result exceeds the maximum. Output saved to C:\\x\\list.txt' : JSON.stringify(o.others) }
-    if (id !== '' && id !== 'self') {
+    if (id !== '' && id !== 'self' && id !== 'local_me') {
       if (c['tool'] === 'mcp__ccd_session_mgmt__get_session') return { result: JSON.stringify({ ...o.others?.find((x) => x['sessionId'] === id), live: undefined }) }
       if (c['tool'] === 'mcp__ccd_session_mgmt__set_session_title') { renamed[id] = asText(c['title']); return { result: `Renamed session ${id} to "${asText(c['title'])}"` } }
     }
@@ -1721,4 +1722,87 @@ test('L13 a late reading of a message the chat went on after is dropped', async 
   await $.turn.complete(turnInput(LEFT))
   await later(a, 6)
   expect(a.title()).toBe('Chats: status icon')
+})
+
+// The person's right click in the sidebar.
+const APP = { ...CFG, APPDATA: 'C:/app', CLAUDE_CODE_ACCOUNT_UUID: 'acc', CLAUDE_CODE_ORGANIZATION_UUID: 'org' }
+const recordOf = (id: string): string => `C:/app/Claude/claude-code-sessions/acc/org/${id}.json`
+const openedAt = (at: number): string => JSON.stringify({ lastFocusedAt: at })
+const seconds = async (a: { clock: { advance: (ms: number) => unknown } }, n: number): Promise<void> => { for (let i = 0; i < n; i++) { await a.clock.advance(1000); await settle() } }
+const BLUE = JSON.stringify({ ...FRESH, turn: 1, question: { text: 'Push?', turn: 1, seen: false } })
+const PURPLE = JSON.stringify({ ...FRESH, turn: 1, page: true })
+
+test('L15 a chat marked unread and then read loses its mark and what it waited for', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  const a = app(on, { title: '🔵 Docs', env: APP, saved: { [OPEN]: BLUE, [recordOf('local_me')]: openedAt(1) }, shown: () => 'local_me' })
+  await $.session.start(START)
+  await settle()
+  await seconds(a, 12)
+  a.state('unread')
+  await seconds(a, 2)
+  expect(a.title()).toBe('🔵 Docs')
+  a.state('idle')
+  await seconds(a, 5)
+  expect(a.title()).toBe('Docs')
+  expect(JSON.parse(a.files.get(OPEN) ?? '{}')).toMatchObject({ question: null })
+})
+
+test('L16 the dot that goes because he opened the chat, or came back to it, leaves the mark', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  let shown = 'local_me'
+  const a = app(on, { title: '🔵 Docs', env: APP, saved: { [OPEN]: BLUE, [recordOf('local_me')]: openedAt(1) }, shown: () => shown })
+  a.state('unread')
+  await $.session.start(START)
+  await settle()
+  await seconds(a, 2)
+  a.state('idle') // on screen: the app did it when the window got the focus
+  await seconds(a, 12)
+  expect(a.title()).toBe('🔵 Docs')
+  shown = 'local_other'
+  a.state('unread')
+  await seconds(a, 2)
+  a.files.set(recordOf('local_me'), openedAt(9_000_000))
+  a.state('idle') // opened
+  await seconds(a, 5)
+  expect(a.title()).toBe('🔵 Docs')
+  a.files.delete(recordOf('local_me'))
+  a.state('unread')
+  await seconds(a, 2)
+  a.state('idle') // nothing tells whether he opened it
+  await seconds(a, 5)
+  expect(a.title()).toBe('🔵 Docs')
+})
+
+test('L15 the marks of chats without a process are taken off by one that has one', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  const others = [other('local_unread', '🟣 Unread', { state: 'unread' }), other('local_asks', '🟣 Asks', { state: 'needs_input' }), other('local_opened', '🟣 Opened', { state: 'unread' })]
+  const saved = Object.fromEntries(others.flatMap((o) => [[fileOf(o.sessionId), PURPLE], [recordOf(o.sessionId), openedAt(1)]]))
+  saved[recordOf('local_me')] = openedAt(1)
+  const a = app(on, { env: APP, saved, others })
+  await $.session.start(START)
+  await settle()
+  await seconds(a, 3)
+  a.files.set(recordOf('local_opened'), openedAt(9_000_000))
+  for (const o of others) o.state = 'idle'
+  await seconds(a, 5)
+  expect(a.renamed()).toEqual({ local_unread: 'Unread', local_asks: 'Asks' })
+  expect(JSON.parse(a.files.get(fileOf('local_unread')) ?? '{}')).toMatchObject({ page: false })
+  expect(JSON.parse(a.files.get(fileOf('local_opened')) ?? '{}')).toMatchObject({ page: true })
+})
+
+test('L15 one chat per app window looks after the others', async ($, on) => {
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  const o = other('local_unread', '🟣 Unread', { state: 'unread' })
+  const a = app(on, { env: APP, saved: { [recordOf('local_me')]: openedAt(1), [fileOf('local_unread')]: PURPLE, [recordOf('local_unread')]: openedAt(1), 'C:/cfg/stacklight/lead/C__app_Claude_claude-code-sessions_acc_org.json': JSON.stringify({ copy: 'another', at: 1_000_000 }) }, others: [o] })
+  await $.session.start(START)
+  await settle()
+  await seconds(a, 3)
+  o.state = 'idle'
+  await seconds(a, 5)
+  expect(a.renamed()).toEqual({})
+  o.state = 'unread'
+  await seconds(a, 120) // the other one is gone
+  o.state = 'idle'
+  await seconds(a, 5)
+  expect(a.renamed()).toEqual({ local_unread: 'Unread' })
 })

@@ -115,6 +115,9 @@ export type AppRow = {
   works: boolean
   /** The sidebar row's own mark says a prompt or a question waits for the person. */
   asks: boolean
+  /** That mark itself: needs_input, failed, working, unread, idle, or '' when the window cannot tell. */
+  dot: string
+  activeAt: string
   /** The chat that started it. */
   parent: string
   /** Nobody is asked before a rename: the person did not choose the title himself. */
@@ -130,6 +133,8 @@ export function appRow(v: unknown): AppRow {
     runs: field(v, 'isRunning') === true,
     works: field(v, 'isRunning') === true || s('state') === 'working',
     asks: s('state') === 'needs_input',
+    dot: s('state'),
+    activeAt: s('lastActivityAt'),
     parent: s('startedBy') || s('parentSessionId'),
     free: s('label').includes('(title set by an agent)'),
   }

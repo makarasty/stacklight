@@ -121,6 +121,8 @@ writes its file.
 | L8 | No state file: an older version, or a fork | by the reading | a marked title: the transcript is read once; no mark stays no mark |
 | L9 | The engine compacts by itself | unchanged | trigger `auto` |
 | L10 | He compacts an idle chat, or clears it | none | trigger `manual`, source `clear` |
+| L15 | He marks the chat read or completed in the sidebar, without opening it | none | its dot goes from unread, needs input or failed to idle, with no activity and no opening since the dot came |
+| L16 | The dot goes because he opened the chat, or came back to the window that shows it | as it was | `lastFocusedAt` in the app's record; the window layout |
 | L11 | A second process on a chat another one runs | 🟡 | the app says it runs; the one in use corrects the rest at its next event |
 | L12 | A late reading arrives after he wrote | ignored | it names the person's act it was asked after |
 | L13 | A late reading arrives in a newer turn he did not begin | adds what waits | its question or step is kept, its rest is not |
@@ -141,8 +143,8 @@ writes its file.
 
 ## What no signal tells
 
-- **A dismissed card.** The app reports a started card, never one closed with ✕. It stays 🟣 until the card is withdrawn or a week passes.
-- **A step done outside the app** (a command in his own terminal). It stays 🟣 until a later message in that chat shows it, also over the chat's own work.
+- **A dismissed card.** The app reports a started card, never one closed with ✕. It stays 🟣 until the card is withdrawn, a week passes, or he marks the chat read (L15).
+- **A step done outside the app** (a command in his own terminal). It stays 🟣 until he marks the chat read (L15) or a later message in that chat shows it, also over the chat's own work.
 - **A power cut.** Nothing runs to change the title. The first chat opened afterwards corrects the others (L3).
 - **An agent that hung.** The engine lists it as running, so the chat stays 🟡 until it ends or is stopped.
 - **An interrupt and a closing app look the same to a turn.** Only the end of the process within 3 s tells them apart.

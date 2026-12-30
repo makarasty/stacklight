@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-30)
+
+- **Take a mark off by hand.** Right-click the chat in the sidebar and choose "Mark as read" or "Mark as completed": the mark goes a few seconds
+  later, and the question, step or page it stood for no longer counts. A chat that is read already is marked unread first, then read. Opening
+  the chat, or coming back to the window that shows it, leaves the mark.
+
 ## 1.1.2 (2026-12-30)
 
 - **An offer to archive a finished chat is no question.** The app has a finished chat ask "Archive this chat?", and three of them called you

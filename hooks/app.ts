@@ -1,6 +1,6 @@
 import type { EngineInterface, ToolCallResult } from 'claude-code'
 import { type AppRow, appRow, parsed } from './facts.ts'
-import { asText, has } from './narrow.ts'
+import { asText, field, has } from './narrow.ts'
 import { STATUS_MARKS } from './stacklight-label.ts'
 import { type Mark, savedState, type State } from './state.ts'
 
@@ -53,16 +53,70 @@ export async function readChat($: Pick<Dollar, 'tool' | 'clock'>, id = 'self'): 
 }
 /**
  * The other chats, newest first; without a limit the app answers with 20 of them. The engine cuts a long answer to a note with a file's
- * path: 200 chats are 145 KB, so until 2026-12-30 this list was always empty on a full sidebar. A shorter list is asked for then.
+ * path: 200 chats are 145 KB, so until 2026-12-30 this list was always empty on a full sidebar. A shorter list is asked for then, and
+ * from then on: each cut list leaves a file behind.
  */
+let limits = [100, 50, 25]
 export async function otherChats($: Pick<Dollar, 'tool' | 'clock'>): Promise<AppRow[]> {
-  for (const limit of [100, 50, 25]) {
+  for (const limit of limits) {
     const r = await inTime($, $.tool.call({ tool: 'mcp__ccd_session_mgmt__list_sessions', limit }))
     if (r === undefined || !passed(r)) return []
     const rows = parsed(textOf(r))
-    if (Array.isArray(rows)) return rows.map(appRow)
+    if (Array.isArray(rows)) { limits = limits.filter((l) => l <= limit); return rows.map(appRow) }
   }
   return []
+}
+
+/** Whether a window of the app shows the chat; true too when the app does not say. */
+export async function onScreen($: Pick<Dollar, 'tool' | 'clock'>, id: string): Promise<boolean> {
+  const r = await inTime($, $.tool.call({ tool: 'mcp__ccd_window__get_window_layout' }))
+  const layout = r === undefined || !passed(r) ? undefined : parsed(textOf(r))
+  const windows = [field(layout, 'main_window'), field(layout, 'popout_windows')]
+  return windows[0] === undefined || JSON.stringify(windows).includes(id)
+}
+
+let records: string | undefined
+/**
+ * The app's folder with the records of this window's chats: the one that holds this chat's own. Nothing in a hook's environment names it
+ * (2026-12-30: CLAUDE_CODE_EXECPATH is only set for what the engine starts), so it is looked for where the app keeps its data: on Windows
+ * the Store build's own folder too, and one folder per account under Claude-Profiles, when the app is started with --user-data-dir there.
+ */
+async function recordFolder($: Pick<Dollar, 'env' | 'fs'>): Promise<string | undefined> {
+  if (records !== undefined) return records
+  const [me, account, org] = [await chatId($), await $.env.get('CLAUDE_CODE_ACCOUNT_UUID'), await $.env.get('CLAUDE_CODE_ORGANIZATION_UUID')]
+  if (me === '' || !has(account) || !has(org)) return undefined
+  const [roaming, local, home] = [await $.env.get('APPDATA'), await $.env.get('LOCALAPPDATA'), await $.env.get('HOME')]
+  const profiles = has(local) ? await $.fs.list(`${local}/Claude-Profiles`).catch(() => []) : []
+  const apps = [
+    ...(has(local) ? [...profiles.map((p) => `${local}/Claude-Profiles/${p.name}`), `${local}/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude`] : []),
+    ...(has(roaming) ? [`${roaming}/Claude`] : []),
+    ...(has(home) ? [`${home}/Library/Application Support/Claude`, `${home}/.config/Claude`] : []),
+  ]
+  for (const app of apps) {
+    const dir = `${app}/claude-code-sessions/${account}/${org}`
+    if (await $.fs.exists(`${dir}/${safe(me)}.json`).catch(() => false)) { records = dir; return dir }
+  }
+  return undefined
+}
+/** When the person last opened the chat, by the app's record of it; undefined when that cannot be read. */
+export async function focusedAt($: Pick<Dollar, 'env' | 'fs'>, id: string): Promise<number | undefined> {
+  const dir = await recordFolder($)
+  if (dir === undefined) return undefined
+  const at = field(parsed(await $.fs.read(`${dir}/${safe(id)}.json`).catch(() => '')), 'lastFocusedAt')
+  return typeof at === 'number' ? at : undefined
+}
+const LEAD_MS = 90_000
+/** Whether this copy is the one of its app window that looks after chats without a process. It holds that until it stops asking. */
+export async function leads($: Pick<Dollar, 'env' | 'fs' | 'clock'>): Promise<boolean> {
+  const [dir, chats] = [await folder($), await recordFolder($)]
+  if (dir === undefined || chats === undefined) return false
+  const path = `${dir}/lead/${safe(chats)}.json`
+  const now = await $.clock.now()
+  const held = parsed(await $.fs.read(path).catch(() => ''))
+  const at = field(held, 'at')
+  if (field(held, 'copy') !== copy && typeof at === 'number' && now - at < LEAD_MS) return false
+  await $.fs.write(path, JSON.stringify({ copy, at: now }))
+  return true
 }
 
 const DECLINED = /declin|refus|reject|denied|not allowed|not permitted|by hand|approval/iu
